@@ -9,6 +9,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { createCheckoutSessionAction } from "@/features/payment/actions/checkout-actions"
+import {
+  OrderSummary,
+  type SummaryLine,
+} from "@/features/checkout/components/order-summary"
+import { previewTotals } from "@/features/checkout/lib/preview-totals"
 import { applyCouponAction } from "@/features/checkout/actions/apply-coupon-action"
 import {
   PAYMENT_METHODS,
@@ -29,6 +34,9 @@ const PAYMENT_METHOD_LABELS: Record<PaymentMethod, MessageKey> = {
 }
 
 interface CheckoutFormProps {
+  lines: SummaryLine[]
+  freeShippingThresholdMinor: number | null
+  taxRatePercent: number
   addresses: AddressWithId[]
   pickupFeeMinor: number
   standardFeeMinor: number
@@ -42,6 +50,9 @@ interface CheckoutFormProps {
 }
 
 export function CheckoutForm({
+  lines,
+  freeShippingThresholdMinor,
+  taxRatePercent,
   addresses,
   pickupFeeMinor,
   standardFeeMinor,
@@ -71,6 +82,19 @@ export function CheckoutForm({
     discountMinor: number
     freeShipping: boolean
   } | null>(null)
+
+  const totals = previewTotals({
+    subtotalMinor: lines.reduce((sum, line) => sum + line.totalMinor, 0),
+    method: deliveryMethod,
+    tier: shippingTier,
+    shipping: {
+      standardFeeMinor,
+      expressFeeMinor,
+      freeShippingThresholdMinor,
+    },
+    taxRatePercent,
+    coupon: appliedCoupon,
+  })
 
   async function handleApplyCoupon() {
     if (!couponInput.trim()) return
@@ -111,6 +135,8 @@ export function CheckoutForm({
       }
 
       window.location.href = result.data.url
+    } catch {
+      toast.error(t("errors.orderFailed"))
     } finally {
       setSubmitting(false)
     }
@@ -301,6 +327,8 @@ export function CheckoutForm({
         />
       </div>
 
+      <OrderSummary lines={lines} currency={currency} {...totals} />
+
       <Button
         type="button"
         size="lg"
@@ -308,7 +336,9 @@ export function CheckoutForm({
         onClick={handleSubmit}
         className="w-full"
       >
-        {submitting ? t("checkout.redirecting") : t("checkout.payNow")}
+        {submitting
+          ? t("checkout.redirecting")
+          : `${t("checkout.payNow")} · ${price(totals.totalMinor, currency)}`}
       </Button>
     </div>
   )

@@ -94,6 +94,8 @@ export const checkout: Messages["checkout"] = {
   notes: "Notes (optionnel)",
   notesPlaceholder: "Instructions particulières…",
   redirecting: "Redirection vers le paiement…",
+  discount: "Remise",
+  tax: "Taxe",
   payNow: "Payer maintenant",
   methods: {
     card: "Carte bancaire",
@@ -118,6 +120,11 @@ export const checkout: Messages["checkout"] = {
     notEligible: "Ce coupon ne s'applique à aucun produit de votre panier.",
   },
   confirmation: {
+    cancelled: "Commande annulée",
+    cancelledText:
+      "Le paiement n'a pas abouti : rien n'a été débité. Vos articles encore disponibles sont dans votre panier.",
+    backToCart: "Retour au panier",
+    viewOrder: "Voir ma commande",
     metaTitle: "Confirmation de commande",
     thanks: "Merci pour votre commande",
     order: "Commande",

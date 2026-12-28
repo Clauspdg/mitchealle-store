@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
-import { CheckCircle2Icon } from "lucide-react"
+import Link from "next/link"
+import { CheckCircle2Icon, XCircleIcon } from "lucide-react"
 
 import { requireSession } from "@/lib/session.server"
+import { Button } from "@/components/ui/button"
 import { getOrder } from "@/services/firestore/orders"
 import { OrderStatusBadge } from "@/features/orders/components/order-status-badge"
 import { OrderStatusPoller } from "@/features/payment/components/order-status-poller"
@@ -28,12 +30,25 @@ export default async function CheckoutConfirmationPage({
   const order = await getOrder(orderId)
   if (!order || order.userId !== session.uid) notFound()
 
+  const cancelled = order.status === "cancelled"
+
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4 px-6 py-16 text-center">
-      <CheckCircle2Icon className="text-accent-gold size-12" />
+      {cancelled ? (
+        <XCircleIcon className="text-destructive size-12" />
+      ) : (
+        <CheckCircle2Icon className="text-accent-gold size-12" />
+      )}
       <h1 className="font-heading text-3xl font-medium">
-        {t("checkout.confirmation.thanks")}
+        {t(
+          cancelled
+            ? "checkout.confirmation.cancelled"
+            : "checkout.confirmation.thanks"
+        )}
       </h1>
+      {cancelled ? (
+        <p className="text-sm">{t("checkout.confirmation.cancelledText")}</p>
+      ) : null}
       <p className="text-muted-foreground">
         {t("checkout.confirmation.order")}{" "}
         <span className="font-medium">{order.orderNumber}</span>
@@ -64,6 +79,28 @@ export default async function CheckoutConfirmationPage({
             <span>{price(order.totalMinor, order.currency)}</span>
           </div>
         </div>
+      </div>
+
+      <div className="flex flex-wrap justify-center gap-3">
+        <Button
+          render={
+            <Link href={cancelled ? "/cart" : `/account/orders/${order.id}`} />
+          }
+          nativeButton={false}
+        >
+          {t(
+            cancelled
+              ? "checkout.confirmation.backToCart"
+              : "checkout.confirmation.viewOrder"
+          )}
+        </Button>
+        <Button
+          variant="outline"
+          render={<Link href="/products" />}
+          nativeButton={false}
+        >
+          {t("cart.browse")}
+        </Button>
       </div>
     </div>
   )

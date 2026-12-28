@@ -1,6 +1,7 @@
 "use server"
 
 import { requireSession } from "@/lib/session.server"
+import { restoreCart } from "@/features/checkout/lib/restore-cart.server"
 import { getAddress } from "@/services/firestore/addresses"
 import {
   cancelUnpaidOrder,
@@ -106,6 +107,7 @@ export async function createCheckoutSessionAction(
     })
   } catch {
     await cancelUnpaidOrder(order.id, CANCEL_REASONS.sessionFailed)
+    await restoreCart(session.uid, order)
     return {
       success: false,
       error: t("errors.paymentStartFailed"),
@@ -151,6 +153,7 @@ export async function settleSimulatedPaymentAction(
     await confirmOrderPayment(orderId, payment.providerRef ?? "")
   } else {
     await cancelUnpaidOrder(orderId, CANCEL_REASONS.simulationAbandoned)
+    await restoreCart(session.uid, order)
   }
   return { success: true, data: undefined }
 }

@@ -91,6 +91,8 @@ export const checkout: Messages["checkout"] = {
   notes: "Nòt (si ou vle)",
   notesPlaceholder: "Enstriksyon espesyal…",
   redirecting: "N ap voye w nan peman an…",
+  discount: "Rabè",
+  tax: "Taks",
   payNow: "Peye kounye a",
   methods: {
     card: "Kat bankè",
@@ -114,6 +116,11 @@ export const checkout: Messages["checkout"] = {
     notEligible: "Koupon sa a pa aplike pou okenn pwodui nan panye ou.",
   },
   confirmation: {
+    cancelled: "Kòmand lan anile",
+    cancelledText:
+      "Peman an pa pase, yo pa retire okenn kòb. Atik ki disponib yo tounen nan panye ou.",
+    backToCart: "Retounen nan panye a",
+    viewOrder: "Gade kòmand mwen",
     metaTitle: "Konfimasyon kòmand",
     thanks: "Mèsi pou kòmand ou",
     order: "Kòmand",

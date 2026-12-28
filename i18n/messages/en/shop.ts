@@ -89,6 +89,8 @@ export const checkout = {
   notes: "Notes (optional)",
   notesPlaceholder: "Special instructions…",
   redirecting: "Redirecting to payment…",
+  discount: "Discount",
+  tax: "Tax",
   payNow: "Pay now",
   methods: {
     card: "Credit card",
@@ -112,6 +114,11 @@ export const checkout = {
     notEligible: "This coupon doesn't apply to any product in your cart.",
   },
   confirmation: {
+    cancelled: "Order cancelled",
+    cancelledText:
+      "The payment didn't go through and nothing was charged. Items still available are back in your cart.",
+    backToCart: "Back to cart",
+    viewOrder: "View my order",
     metaTitle: "Order confirmation",
     thanks: "Thank you for your order",
     order: "Order",
