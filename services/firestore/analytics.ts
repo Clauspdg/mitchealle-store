@@ -10,6 +10,7 @@ import {
 import { getStoreSettings } from "@/services/firestore/settings"
 import {
   computeOrdersByDay,
+  fillDays,
   computeTopProducts,
   splitByCurrency,
   type OrdersByDayPoint,
@@ -112,7 +113,7 @@ export async function getOrdersByDay(
   rangeDays = 30
 ): Promise<OrdersByDayPoint[]> {
   const { orders } = await listRevenueOrders(rangeDays)
-  return computeOrdersByDay(orders)
+  return fillDays(computeOrdersByDay(orders), rangeDays)
 }
 
 async function resolveProducts(

@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 
 import { requirePermission } from "@/lib/session.server"
+import { hasPermission, type PermissionKey } from "@/lib/permissions"
+import { getTodoCounts } from "@/services/firestore/admin-todo"
 import {
   getCouponUsageStats,
   getCustomerCounts,
@@ -17,6 +19,8 @@ import {
 import { formatPriceMinor } from "@/utils/currency"
 import { AdminSidebar } from "@/components/layout/admin-sidebar"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
+import { TodoPanel } from "@/features/analytics/components/todo-panel"
+import { buildTodoItems } from "@/features/analytics/lib/todo-items"
 import { StatTile } from "@/features/analytics/components/stat-tile"
 import { OrdersByDayChart } from "@/features/analytics/components/orders-by-day-chart"
 import { TopEntriesChart } from "@/features/analytics/components/top-entries-chart"
@@ -31,7 +35,9 @@ export const dynamic = "force-dynamic"
 const RANGE_DAYS = 90
 
 export default async function AdminPage() {
-  await requirePermission("dashboard")
+  const { role } = await requirePermission("dashboard")
+  const linkIf = (permission: PermissionKey, href: string) =>
+    hasPermission(role, permission) ? href : undefined
 
   const [
     overview,
@@ -45,6 +51,7 @@ export default async function AdminPage() {
     productHealth,
     customerCounts,
     stockLevels,
+    todoCounts,
   ] = await Promise.all([
     getSalesOverview(RANGE_DAYS),
     getOrdersByDay(30),
@@ -57,6 +64,7 @@ export default async function AdminPage() {
     getProductHealthCounts(),
     getCustomerCounts(RANGE_DAYS),
     getStockLevelBreakdown(),
+    getTodoCounts(),
   ])
 
   return (
@@ -82,6 +90,13 @@ export default async function AdminPage() {
           <ExportAnalyticsButtons rangeDays={RANGE_DAYS} />
         </div>
 
+        <TodoPanel
+          items={buildTodoItems(
+            { ...todoCounts, outOfStock: productHealth.outOfStock },
+            role
+          )}
+        />
+
         <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-4">
           <StatTile
             label="Revenus"
@@ -90,7 +105,11 @@ export default async function AdminPage() {
               overview.currency
             )}
           />
-          <StatTile label="Commandes" value={String(overview.orderCount)} />
+          <StatTile
+            label="Commandes"
+            value={String(overview.orderCount)}
+            href={linkIf("orders", "/admin/orders")}
+          />
           <StatTile
             label="Panier moyen"
             value={formatPriceMinor(
@@ -102,15 +121,22 @@ export default async function AdminPage() {
           <StatTile
             label="Produits actifs"
             value={String(productHealth.active)}
+            href={linkIf("products", "/admin/products/list?status=published")}
           />
           <StatTile
             label="Produits en rupture"
             value={String(productHealth.outOfStock)}
+            href={linkIf("stock", "/admin/stock")}
           />
-          <StatTile label="Clients" value={String(customerCounts.total)} />
+          <StatTile
+            label="Clients"
+            value={String(customerCounts.total)}
+            href={linkIf("customers", "/admin/customers")}
+          />
           <StatTile
             label="Nouveaux clients"
             value={String(customerCounts.newInRange)}
+            href={linkIf("customers", "/admin/customers")}
           />
         </div>
 

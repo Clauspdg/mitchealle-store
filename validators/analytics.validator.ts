@@ -37,6 +37,25 @@ export function computeOrdersByDay(
     .sort((a, b) => a.date.localeCompare(b.date))
 }
 
+/** The last `days` calendar days at the store, ending today: a day without a
+ * sale shows as zero instead of disappearing from the chart. */
+export function fillDays(
+  points: OrdersByDayPoint[],
+  days: number,
+  now: Date = new Date()
+): OrdersByDayPoint[] {
+  const byDate = new Map(points.map((point) => [point.date, point]))
+  // Stepping from noon UTC keeps every step on its own calendar day.
+  const today = new Date(`${storeDay(now)}T12:00:00Z`)
+
+  return Array.from({ length: days }, (_, index) => {
+    const day = new Date(today)
+    day.setUTCDate(day.getUTCDate() - (days - 1 - index))
+    const date = day.toISOString().slice(0, 10)
+    return byDate.get(date) ?? { date, orderCount: 0, revenueMinor: 0 }
+  })
+}
+
 export interface TopEntry {
   label: string
   revenueMinor: number

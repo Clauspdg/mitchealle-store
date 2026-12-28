@@ -40,7 +40,7 @@ export function OrdersByDayChart({
     <div className="grid gap-6 sm:grid-cols-2">
       <div>
         <h3 className="text-muted-foreground mb-2 text-sm font-medium">
-          Commandes par jour
+          Commandes par jour (30 jours)
         </h3>
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={data}>
@@ -85,7 +85,7 @@ export function OrdersByDayChart({
 
       <div>
         <h3 className="text-muted-foreground mb-2 text-sm font-medium">
-          Revenus par jour
+          Revenus par jour (30 jours)
         </h3>
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={data}>
@@ -105,7 +105,7 @@ export function OrdersByDayChart({
               tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
               axisLine={false}
               tickLine={false}
-              width={48}
+              width="auto"
               tickFormatter={(value) =>
                 formatPriceMinor(Number(value), currency)
               }

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   computeOrdersByDay,
   computeTopProducts,
+  fillDays,
   splitByCurrency,
 } from "@/validators/analytics.validator"
 import type { FirestoreTimestamp } from "@/types/firestore"
@@ -82,6 +83,26 @@ describe("computeOrdersByDay", () => {
 
   it("returns an empty array for no orders", () => {
     expect(computeOrdersByDay([])).toEqual([])
+  })
+})
+
+describe("fillDays", () => {
+  const now = new Date("2026-03-10T02:00:00Z") // 9 March in Nassau
+
+  it("ends today at the store and shows the days without a sale as zero", () => {
+    const sale = { date: "2026-03-08", orderCount: 2, revenueMinor: 500 }
+    expect(fillDays([sale], 3, now)).toEqual([
+      { date: "2026-03-07", orderCount: 0, revenueMinor: 0 },
+      sale,
+      { date: "2026-03-09", orderCount: 0, revenueMinor: 0 },
+    ])
+  })
+
+  it("never skips or repeats a day across a clock change or a month", () => {
+    const dates = fillDays([], 30, now).map((point) => point.date)
+    expect(new Set(dates).size).toBe(30)
+    expect(dates[0]).toBe("2026-02-08")
+    expect(dates.at(-1)).toBe("2026-03-09")
   })
 })
 
