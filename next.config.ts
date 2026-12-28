@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
       },
     ]
   },
+  experimental: {
+    // Forms accept images up to 5 MB; Server Actions stop at 1 MB by default.
+    // The extra megabyte covers the other fields and the multipart framing.
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   images: {
     remotePatterns: [
       // Real product/category/collection photos uploaded via the admin panel

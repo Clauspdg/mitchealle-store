@@ -56,6 +56,9 @@ export function SellerApplicationForm({
       }
       toast.success(t("sellerApply.sent"))
       router.refresh()
+    } catch {
+      // A request the server refuses outright never returns a result.
+      toast.error(t("sellerApply.saveFailed"))
     } finally {
       setSubmitting(false)
     }
