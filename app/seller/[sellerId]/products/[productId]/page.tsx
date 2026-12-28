@@ -5,6 +5,7 @@ import type { Metadata } from "next"
 import { hasSellerPermission } from "@/lib/seller-permissions"
 import { requireSellerCenterPage } from "@/lib/seller-center.server"
 import { listCategories } from "@/services/firestore/categories"
+import { getStoreSettings } from "@/services/firestore/settings"
 import { listSellerDecisions } from "@/services/firestore/seller/admin"
 import { getSellerProduct } from "@/services/firestore/seller/scoped-resources"
 import { ProductForm } from "@/features/catalog/components/product-form"
@@ -39,9 +40,10 @@ export default async function SellerProductPage({
   if (!product) notFound()
 
   const canEdit = hasSellerPermission(context.role, "products.edit")
-  const [categories, decisions] = await Promise.all([
+  const [categories, decisions, { currency }] = await Promise.all([
     canEdit ? listCategories({ activeOnly: true }) : Promise.resolve([]),
     listSellerDecisions({ productId }),
+    getStoreSettings(),
   ])
   const root = `/seller/${sellerId}`
 
@@ -102,6 +104,7 @@ export default async function SellerProductPage({
             )}
             collections={[]}
             brands={[]}
+            storeCurrency={currency}
           />
         ) : (
           <section className="flex flex-col gap-3 rounded-lg border p-4">

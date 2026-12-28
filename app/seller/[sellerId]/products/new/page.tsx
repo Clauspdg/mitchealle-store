@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 
 import { requireSellerCenterPage } from "@/lib/seller-center.server"
 import { listCategories } from "@/services/firestore/categories"
+import { getStoreSettings } from "@/services/firestore/settings"
 import { ProductForm } from "@/features/catalog/components/product-form"
 
 export const metadata: Metadata = { title: "Nouveau produit" }
@@ -15,7 +16,10 @@ export default async function SellerNewProductPage({
 }) {
   const { sellerId } = await params
   await requireSellerCenterPage(sellerId, "products.edit")
-  const categories = await listCategories({ activeOnly: true })
+  const [categories, { currency }] = await Promise.all([
+    listCategories({ activeOnly: true }),
+    getStoreSettings(),
+  ])
 
   return (
     <div className="flex max-w-4xl min-w-0 flex-col gap-6">
@@ -38,6 +42,7 @@ export default async function SellerNewProductPage({
         categories={categories.map(({ createdAt, updatedAt, ...rest }) => rest)}
         collections={[]}
         brands={[]}
+        storeCurrency={currency}
       />
     </div>
   )

@@ -3,6 +3,7 @@
 import { useFieldArray, useFormContext } from "react-hook-form"
 import { PlusIcon, Trash2Icon } from "lucide-react"
 
+import { RequiredMark } from "@/components/shared/required-mark"
 import { MoneyInput } from "@/components/shared/money-input"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -68,7 +69,12 @@ export function ProductVariants({
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <Label>SKU</Label>
+                <Label>
+                  SKU{" "}
+                  <RequiredMark
+                    missing={!watch(`variants.${index}.sku`)?.trim()}
+                  />
+                </Label>
                 <Input {...register(`variants.${index}.sku`)} />
               </div>
               <div className="flex flex-col gap-1">

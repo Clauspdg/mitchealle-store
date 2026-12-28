@@ -12,6 +12,7 @@ import {
   createProductAction,
   updateProductAction,
 } from "@/features/catalog/actions/product-actions"
+import { firstFormError } from "@/features/catalog/lib/form-errors"
 import { productToFormDefaults } from "@/features/catalog/lib/product-mappers"
 import { ProductImageGallery } from "@/features/catalog/components/product-image-gallery"
 import { ProductVariants } from "@/features/catalog/components/product-variants"
@@ -25,6 +26,7 @@ import {
   toSellerProductInput,
   type ProductFormInput,
 } from "@/schemas/product.schema"
+import { RequiredMark } from "@/components/shared/required-mark"
 import { MoneyInput } from "@/components/shared/money-input"
 import { TagsInput } from "@/components/shared/tags-input"
 import { Badge } from "@/components/ui/badge"
@@ -68,6 +70,9 @@ interface ProductFormProps {
    * store actions. Cost, managed brands, collections and publication stay
    * admin-only. */
   sellerId?: string
+  /** What the store sells in: the server refuses a seller price in any other
+   * currency. */
+  storeCurrency?: string
 }
 
 export function ProductForm({
@@ -76,14 +81,19 @@ export function ProductForm({
   collections,
   brands,
   sellerId,
+  storeCurrency,
 }: ProductFormProps) {
   const router = useRouter()
   const [submitting, setSubmitting] = useState(false)
+  const [tab, setTab] = useState("general")
   const isSeller = sellerId !== undefined
 
   const form = useForm<ProductFormInput>({
     resolver: zodResolver(productFormSchema),
-    defaultValues: productToFormDefaults(product),
+    defaultValues: {
+      ...productToFormDefaults(product),
+      ...(!product && storeCurrency ? { currency: storeCurrency } : {}),
+    },
   })
 
   const {
@@ -108,6 +118,29 @@ export function ProductForm({
     () => Object.fromEntries(categories.map((c) => [c.id, c.name])),
     [categories]
   )
+
+  function onInvalid(invalid: typeof errors) {
+    const error = firstFormError(invalid)
+    if (!error) return
+    setTab(error.tab)
+    toast.error(error.message)
+  }
+
+  // What still blocks a submission, shown as red stars on fields and tabs.
+  const missing = {
+    name: (name ?? "").trim().length < 2,
+    description: !watch("description")?.trim(),
+    sku: !watch("sku")?.trim(),
+    categoryId: !watch("categoryId"),
+    basePriceMinor: !(watch("basePriceMinor") > 0),
+    currency: (watch("currency") ?? "").length !== 3,
+    images: watch("images").length === 0,
+    // Only a store has to declare variants: its stock is counted per variant.
+    variants:
+      (isSeller && watch("variants").length === 0) ||
+      watch("variants").some((variant) => !variant.sku?.trim()),
+  }
+  const incomplete = Object.values(missing).some(Boolean)
 
   async function onSubmit(data: ProductFormInput) {
     setSubmitting(true)
@@ -147,6 +180,9 @@ export function ProductForm({
       toast.success(product ? "Produit mis à jour." : "Produit créé.")
       router.push(`/admin/products/${result.data.id}`)
       router.refresh()
+    } catch {
+      // A request the server refuses outright never returns a result.
+      toast.error("L'envoi a échoué. Rechargez la page et réessayez.")
     } finally {
       setSubmitting(false)
     }
@@ -157,17 +193,36 @@ export function ProductForm({
   return (
     <FormProvider {...form}>
       <form
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit(onSubmit, onInvalid)}
         className="flex flex-col gap-6"
         noValidate
       >
-        <Tabs defaultValue="general">
+        <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
           <TabsList className="max-w-full justify-start overflow-x-auto">
-            <TabsTrigger value="general">Général</TabsTrigger>
-            <TabsTrigger value="pricing">Prix</TabsTrigger>
-            <TabsTrigger value="images">Images</TabsTrigger>
+            <TabsTrigger value="general">
+              Général
+              <RequiredMark
+                missing={
+                  missing.name ||
+                  missing.description ||
+                  missing.sku ||
+                  missing.categoryId
+                }
+              />
+            </TabsTrigger>
+            <TabsTrigger value="pricing">
+              Prix
+              <RequiredMark
+                missing={missing.basePriceMinor || missing.currency}
+              />
+            </TabsTrigger>
+            <TabsTrigger value="images">
+              Images
+              <RequiredMark missing={missing.images} />
+            </TabsTrigger>
             <TabsTrigger value="variants">
               {isSeller ? "Variantes et stock" : "Variantes"}
+              <RequiredMark missing={missing.variants} />
             </TabsTrigger>
             {isSeller ? null : (
               <TabsTrigger value="publication">Publication</TabsTrigger>
@@ -175,9 +230,15 @@ export function ProductForm({
             <TabsTrigger value="seo">SEO</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="general" className="flex flex-col gap-4">
+          <TabsContent
+            value="general"
+            keepMounted
+            className="flex flex-col gap-4"
+          >
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="name">Nom</Label>
+              <Label htmlFor="name">
+                Nom <RequiredMark missing={missing.name} />
+              </Label>
               <Input
                 id="name"
                 {...register("name")}
@@ -210,7 +271,10 @@ export function ProductForm({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="description">Description complète</Label>
+              <Label htmlFor="description">
+                Description complète{" "}
+                <RequiredMark missing={missing.description} />
+              </Label>
               <Textarea
                 id="description"
                 rows={6}
@@ -267,7 +331,9 @@ export function ProductForm({
                 ) : null}
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="sku">SKU</Label>
+                <Label htmlFor="sku">
+                  SKU <RequiredMark missing={missing.sku} />
+                </Label>
                 <Input
                   id="sku"
                   {...register("sku")}
@@ -337,7 +403,9 @@ export function ProductForm({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="categoryId">Catégorie</Label>
+                <Label htmlFor="categoryId">
+                  Catégorie <RequiredMark missing={missing.categoryId} />
+                </Label>
                 <Select
                   items={categoryItems}
                   value={watch("categoryId")}
@@ -411,7 +479,11 @@ export function ProductForm({
             </div>
           </TabsContent>
 
-          <TabsContent value="pricing" className="flex flex-col gap-4">
+          <TabsContent
+            value="pricing"
+            keepMounted
+            className="flex flex-col gap-4"
+          >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className={isSeller ? "hidden" : "flex flex-col gap-1.5"}>
                 <Label htmlFor="costMinor">Coût</Label>
@@ -439,7 +511,9 @@ export function ProductForm({
                 )}
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="basePriceMinor">Prix</Label>
+                <Label htmlFor="basePriceMinor">
+                  Prix <RequiredMark missing={missing.basePriceMinor} />
+                </Label>
                 <MoneyInput
                   id="basePriceMinor"
                   valueMinor={watch("basePriceMinor")}
@@ -469,10 +543,13 @@ export function ProductForm({
                 )}
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="currency">Devise</Label>
+                <Label htmlFor="currency">
+                  Devise <RequiredMark missing={missing.currency} />
+                </Label>
                 <Input
                   id="currency"
                   {...register("currency")}
+                  readOnly={isSeller && watch("currency") === storeCurrency}
                   placeholder="BSD"
                   aria-invalid={!!errors.currency}
                 />
@@ -485,7 +562,14 @@ export function ProductForm({
             </div>
           </TabsContent>
 
-          <TabsContent value="images">
+          <TabsContent
+            value="images"
+            keepMounted
+            className="flex flex-col gap-3"
+          >
+            <p className="text-sm font-medium">
+              Au moins une image <RequiredMark missing={missing.images} />
+            </p>
             <ProductImageGallery
               upload={
                 isSeller
@@ -496,7 +580,7 @@ export function ProductForm({
             />
           </TabsContent>
 
-          <TabsContent value="variants">
+          <TabsContent value="variants" keepMounted>
             <ProductVariants
               lockedStockVariantIds={
                 isSeller ? product?.variants.map((variant) => variant.id) : []
@@ -504,7 +588,11 @@ export function ProductForm({
             />
           </TabsContent>
 
-          <TabsContent value="publication" className="flex flex-col gap-4">
+          <TabsContent
+            value="publication"
+            keepMounted
+            className="flex flex-col gap-4"
+          >
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="status">Statut</Label>
               <Select
@@ -593,7 +681,7 @@ export function ProductForm({
             )}
           </TabsContent>
 
-          <TabsContent value="seo" className="flex flex-col gap-4">
+          <TabsContent value="seo" keepMounted className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="seoTitle">Meta Title</Label>
               <Input id="seoTitle" {...register("seo.title")} />
@@ -616,6 +704,13 @@ export function ProductForm({
             </div>
           </TabsContent>
         </Tabs>
+
+        {incomplete ? (
+          <p className="text-muted-foreground text-sm">
+            <span className="text-destructive font-semibold">*</span> Champ
+            obligatoire à remplir
+          </p>
+        ) : null}
 
         <div className="flex items-center gap-2">
           <Button type="submit" disabled={submitting}>
